@@ -29,7 +29,18 @@ agent:
   max_concurrent_agents: 10
   max_turns: 20
 codex:
-  command: codex --config shell_environment_policy.inherit=all --config model_reasoning_effort=xhigh --model gpt-5.3-codex app-server
+  command: >
+    poolctl lease app-server
+    --api-url "$POOLCTL_API_URL"
+    --token "$POOLCTL_TOKEN"
+    --pool-slug "$POOLCTL_POOL_SLUG"
+    --consumer-id "symphony:$(hostname -s):$(basename "$PWD")"
+    --client-instance-id "symphony:$(hostname -s):$$:$RANDOM"
+    --workspace "$PWD"
+    --home-root "$SYMPHONY_POOL_HOME_ROOT"
+    --renew-interval-sec 300
+    --sync-interval-sec 180
+    --codex-bin codex
   approval_policy: never
   thread_sandbox: workspace-write
   turn_sandbox_policy:

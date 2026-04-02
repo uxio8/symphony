@@ -107,6 +107,46 @@ You are working on a Linear issue {{ issue.identifier }}.
 Title: {{ issue.title }} Body: {{ issue.description }}
 ```
 
+Pool-backed launcher example:
+
+```md
+---
+tracker:
+  kind: linear
+  api_key: $LINEAR_API_KEY
+workspace:
+  root: $SYMPHONY_WORKSPACE_ROOT
+hooks:
+  after_create: |
+    git clone --depth 1 "$SOURCE_REPO_URL" .
+codex:
+  command: >
+    poolctl lease app-server
+    --api-url "$POOLCTL_API_URL"
+    --token "$POOLCTL_TOKEN"
+    --pool-slug "$POOLCTL_POOL_SLUG"
+    --consumer-id "symphony:$(hostname -s):$(basename "$PWD")"
+    --client-instance-id "symphony:$(hostname -s):$$:$RANDOM"
+    --workspace "$PWD"
+    --home-root "$SYMPHONY_POOL_HOME_ROOT"
+    --renew-interval-sec 300
+    --sync-interval-sec 180
+    --codex-bin codex
+```
+
+Required environment for the pool-backed launcher:
+
+- `POOLCTL_API_URL`
+- `POOLCTL_TOKEN`
+- `POOLCTL_POOL_SLUG`
+- `SYMPHONY_POOL_HOME_ROOT`
+
+Operational notes for the pool-backed launcher:
+
+- `poolctl lease app-server` acquires a lease, writes an isolated `HOME/.codex/auth.json`, launches `codex app-server`, renews the lease in the background, syncs auth periodically, and finalizes the lease on exit.
+- Phase 1 still relies on a token with `admin,pool:use` because auth sync uses the existing admin upload endpoint.
+- Keep `poolctl` on `PATH` for the runtime that launches Symphony.
+
 Notes:
 
 - If a value is missing, defaults are used.
